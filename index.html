@@ -13,7 +13,7 @@ const data=[{"title":"Déclaration en préfecture","body":"<p>Pour finaliser la 
   if(cards.length!==n){rebuildCarousel();return}
   const w=carousel.clientWidth,h=carousel.clientHeight;if(!w||!h)return;if(n===1){const c=cards[0];c.style.visibility='visible';c.style.opacity='1';c.style.filter='none';c.style.transform='scale('+Math.min(1.15,(w-40)/190,(h-32)/250)+')';c.querySelector('.frontLayer').style.opacity='1';c.querySelector('.rearLayer').style.opacity='0';return}
   const cw=cards[0].offsetWidth,ch=cards[0].offsetHeight,aspect=ch/cw;
-  const compact=w<540;const R=ringRadius(n)*(compact?.78:1),D=compact?8.8+(R-LOOP_R):7.6+(R-LOOP_R);
+  const compact=w<540;const R=ringRadius(n)*(compact?.48:.65),D=compact?8.8+(R-LOOP_R):7.6+(R-LOOP_R);const frontDepth=LOOP_FRONT*.38;
   const cp=Math.cos(cameraPitch),sp=Math.sin(cameraPitch);
   const pitchLimit=cameraPitch;
   // Same world-space geometry and pinhole projection as ZUP. Fit the camera's
@@ -26,7 +26,7 @@ const data=[{"title":"Déclaration en préfecture","body":"<p>Pour finaliser la 
     const c=Math.cos(p),si=Math.sin(p);
     for(let i=0;i<96;i++){
       const a=i/96*2*Math.PI, pop=Math.pow(Math.max(0,Math.cos(a)),5);
-      const x=R*Math.sin(a),z=R*Math.cos(a)+LOOP_FRONT*pop,sc=LOOP_BASE+LOOP_POP*pop;
+      const x=R*Math.sin(a),z=R*Math.cos(a)+frontDepth*pop,sc=LOOP_BASE+LOOP_POP*pop;
       for(const u of [-.5,.5])for(const v of [-.5,.5]){
         const zz=z-u*sc*Math.sin(a),yy=-v*sc*aspect;
         const q=D-yy*si-zz*c;
@@ -36,13 +36,13 @@ const data=[{"title":"Déclaration en préfecture","body":"<p>Pour finaliser la 
     }
   }
   // The card action sits just beyond the face. Keep it inside the scene.
-  f=Math.min(f,Math.max(1,h-36)/Math.max(.01,maxY-minY),compact?w*2.35:Infinity);
+  f=Math.min(f,Math.max(1,h-36)/Math.max(.01,maxY-minY),compact?w*2.65:Infinity);
   // At every elevation, fit the *steady* ring below the counts and anchor
   // its lowest edge near the next controls. Entrance poses are clipped here.
   let bottom=-Infinity,top=Infinity;
   for(let i=0;i<96;i++){
     const a=i/96*2*Math.PI,pop=Math.pow(Math.max(0,Math.cos(a)),5);
-    const z=R*Math.cos(a)+LOOP_FRONT*pop,sc=LOOP_BASE+LOOP_POP*pop;
+    const z=R*Math.cos(a)+frontDepth*pop,sc=LOOP_BASE+LOOP_POP*pop;
     for(const u of [-.5,.5])for(const v of [-.5,.5]){
       const zz=z-u*sc*Math.sin(a),yy=-v*sc*aspect,q=D-yy*sp-zz*cp;
       const py=f*(-yy*cp+zz*sp)/q;
@@ -53,7 +53,7 @@ const data=[{"title":"Déclaration en préfecture","body":"<p>Pour finaliser la 
   const projected=[];
   cards.forEach((card,i)=>{
     const a=ringAngle(i,n),front=Math.max(0,Math.cos(a)),pop=front**5;
-    let wx=R*Math.sin(a),wy=0,wz=R*Math.cos(a)+LOOP_FRONT*pop,yaw=a,base=LOOP_BASE+LOOP_POP*pop,fade=1;
+    let wx=R*Math.sin(a),wy=0,wz=R*Math.cos(a)+frontDepth*pop,yaw=a,base=LOOP_BASE+LOOP_POP*pop,fade=1;
     if(entrance){
       const order=(i-entrance.first+n)%n,tt=entrance.t-order*LOOP_ARR,p=clampLoop(tt/LOOP_ARC,0,1);
       fade=p<1?Math.min(1,p*3):1;
