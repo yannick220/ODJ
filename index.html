@@ -4720,7 +4720,7 @@ html,body{
   </div>
 </div>
 
-<div class="modal" id="odjEditor"><div class="modal-panel"><div class="modal-head"><h2 id="odjEditorTitle"></h2></div><input id="odjDateInput" type="date" class="search-box"><input id="odjTitleInput" class="search-box" placeholder="Titre"><textarea id="odjTextInput" class="comment-box" placeholder="Description"></textarea><button class="primary" id="odjSave">Valider</button><button class="confirm-cancel" id="odjCancel">Annuler</button></div></div><div class="toast" id="toast"></div>
+<div class="modal" id="odjEditor"><div class="modal-panel"><div class="modal-head"><h2 id="odjEditorTitle"></h2></div><input id="odjDateInput" type="date" class="search-box"><input id="odjTitleInput" class="search-box" placeholder="Titre"><textarea id="odjTextInput" class="comment-box" placeholder="Description"></textarea><button class="primary" id="odjSave">Valider</button><button class="primary" id="odjCancel">Annuler</button></div></div><div class="toast" id="toast"></div>
 
 
 <script>
@@ -5884,17 +5884,7 @@ function storyCardHTML(s){
 
     <span class="card-position-counter card-position-top" id="cardPositionCounter"></span>
 
-    <div class="card-meta-single">
-      <span class="card-meta-item card-meta-like">♡ <b id="cardLikes">${getDisplayedLikes(s)}</b></span>
-      <span class="card-meta-item card-comments-meta">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M5 5.5h14v10H9l-4 3v-13Z"></path>
-        </svg>
-        <b id="cardComments">${getDisplayedComments(s)}</b>
-      </span>
-      <span class="card-meta-item card-meta-words">${s.words} mots</span>
-      <span class="card-meta-item card-meta-time">${s.minutes} min</span>
-    </div>
+    
 
 
     <div class="expanded-fade-bottom"></div>
@@ -6313,7 +6303,7 @@ async function openReader(index=current,storyOverride=null){
 
   const targetLeft=appRect.left;
   const targetWidth=appRect.width;
-  const targetHeight=Math.max(1,window.innerHeight-targetTop);
+  const targetHeight=Math.max(1,Math.min(window.innerHeight,window.visualViewport?.height||window.innerHeight)-targetTop-28);
 
   /* La vraie carte peut maintenant être déplacée dans le lecteur :
      son état d'accueil est déjà figé par le placeholder. */
@@ -6339,7 +6329,7 @@ async function openReader(index=current,storyOverride=null){
     card.style.top=targetTop+"px";
     card.style.width=targetWidth+"px";
     card.style.height=targetHeight+"px";
-    card.style.borderRadius="30px 30px 0 0";
+    card.style.borderRadius="30px";
     card.style.opacity="0";
 
     listMorph=createListMorph(
@@ -6385,7 +6375,7 @@ async function openReader(index=current,storyOverride=null){
       card.style.top=targetTop+"px";
       card.style.width=targetWidth+"px";
       card.style.height=targetHeight+"px";
-      card.style.borderRadius="30px 30px 0 0";
+      card.style.borderRadius="30px";
     }
 
     setTimeout(()=>{
@@ -7008,7 +6998,7 @@ function renderLibrary(){
           <strong class="list-story-title state-${readingState(s)}" style="color:${storyTitleColor(s)} !important">${escapeHTML(s.title)}</strong>
           ${s.author ? `<span class="story-author-inline">${escapeHTML(storyAuthorByline(s.author))}</span>` : ``}
         </span>
-        <small><span class="story-meta-rest">♡ ${getDisplayedLikes(s)} · ${commentsMetaHTML(s)} · ${s.words} mots · ${s.minutes} min</span></small>
+        
       </button>
       <button class="library-remove" data-remove-library="${s.id}" aria-label="Retirer de la bibliothèque">×</button>
     </div>`;
@@ -7106,7 +7096,7 @@ function renderDismissed(){
           <strong class="list-story-title state-${readingState(s)}" style="color:${storyTitleColor(s)} !important">${escapeHTML(s.title)}</strong>
           ${s.author ? `<span class="story-author-inline">${escapeHTML(storyAuthorByline(s.author))}</span>` : ``}
         </span>
-        <small><span class="story-meta-rest">♡ ${getDisplayedLikes(s)} · ${commentsMetaHTML(s)} · ${s.words} mots · ${s.minutes} min</span></small>
+        
       </button>
       <button class="library-remove" data-restore-dismissed="${s.id}" aria-label="Remettre à l’accueil">×</button>
     </div>`).join("");
@@ -7186,7 +7176,7 @@ function renderSearchResults(query){
           <strong class="list-story-title state-${readingState(s)}" style="color:${storyTitleColor(s)} !important">${escapeHTML(s.title)}</strong>
           ${s.author ? `<span class="story-author-inline">${escapeHTML(storyAuthorByline(s.author))}</span>` : ``}
         </span>
-        <small><span class="story-meta-rest">♡ ${getDisplayedLikes(s)} · ${commentsMetaHTML(s)} · ${s.words} mots · ${s.minutes} min</span></small>
+        
       </button>
     </div>
   `).join("");
@@ -7274,7 +7264,7 @@ function updateReaderEndSpace(){
   const vh=window.visualViewport?.height || window.innerHeight;
   /* À la butée basse, la dernière ligne doit rester nettement au-dessus
      du bouton Like, y compris sur les écrans larges d'ordinateur. */
-  const space=Math.max(128,Math.round(vh-r.top+72));
+  const space=24;
   card.style.setProperty("--reader-end-space",space+"px");
 }
 window.addEventListener("resize",()=>requestAnimationFrame(updateReaderEndSpace),{passive:true});
@@ -9068,4 +9058,16 @@ window.addEventListener("resize",()=>{
   text-align:center !important;
 }
 </style>
-<style>#readerActions,.card-meta-single,.story-author-single,.story-author-inline,.story-meta-rest,.read-progress-track,.bookmark-btn{display:none!important}.story-title-single,.list-story-title{color:#111!important}#odjEditor [hidden]{display:none!important}#odjEditor input,#odjEditor textarea{margin-bottom:12px;width:100%}#odjEditor .primary{width:100%}#brand{font-size:clamp(20px,6vw,36px)!important}</style>
+<style>#readerActions,.card-meta-single,.story-author-single,.story-author-inline,.story-meta-rest,.read-progress-track,.bookmark-btn{display:none!important}.story-title-single,.list-story-title{color:#111!important}#odjEditor [hidden]{display:none!important}#odjEditor input,#odjEditor textarea{margin-bottom:12px;width:100%}#odjEditor .primary{width:100%}#brand{font-size:clamp(20px,6vw,36px)!important}</style><style id="odj-layout-fixes">
+#readerActions,.card-meta-single,.card-meta-item,.reader-list-morph-meta,.story-meta-rest,.lib-meta,.story-meta,.expanded-fade-top,.expanded-fade-bottom,.read-progress-track{display:none!important}
+.story-card.expanding,.story-card.expanded{border-radius:30px!important;overflow:hidden!important;max-height:calc(100dvh - 28px)!important}
+.story-card .story-title-single{white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;max-width:100%!important;box-sizing:border-box!important;line-height:1.15!important}
+.story-card.expanding .story-scroll-single,.story-card.expanded .story-scroll-single{display:flex!important;flex-direction:column!important;overflow:hidden!important;padding:24px 24px 18px!important;inset:0!important;height:100%!important;max-height:100%!important;box-sizing:border-box!important;mask-image:none!important;-webkit-mask-image:none!important}
+.story-card.expanding .story-title-single,.story-card.expanded .story-title-single{position:relative!important;top:auto!important;flex:0 0 auto!important;height:auto!important;min-height:0!important;max-height:40%!important;overflow:hidden!important;z-index:5!important;background:#fff!important;padding:0 0 14px!important;font-size:clamp(18px,5vw,28px)!important;display:block!important}
+.story-card.expanding .story-title-single::after,.story-card.expanded .story-title-single::after{display:none!important}
+.story-card.expanding .story-body-single,.story-card.expanded .story-body-single{flex:1 1 0!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;padding:0 0 20px!important;touch-action:pan-y!important;overscroll-behavior:contain}
+#odjEditor{align-items:center!important;justify-content:center!important;z-index:9999!important}
+#odjEditor .modal-panel{position:fixed!important;left:50%!important;top:50%!important;bottom:auto!important;right:auto!important;transform:translate(-50%,-50%)!important;width:min(92vw,460px)!important;height:auto!important;max-height:calc(100dvh - 40px)!important;overflow-y:auto!important;border-radius:28px!important;padding:24px!important}
+#odjEditor #odjSave,#odjEditor #odjCancel{display:block!important;width:100%!important;height:48px!important;min-height:48px!important;border-radius:999px!important;font:600 14px Montserrat,Arial,sans-serif!important;margin:8px 0 0!important}
+#odjEditor #odjCancel{background:#eaeaea!important;color:#111!important;border:0!important}
+</style>
