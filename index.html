@@ -139,7 +139,13 @@ const trashSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 let authorSecret='';try{authorSecret=localStorage.getItem('odj-author-v2')||'';if(!/^[a-f0-9]{64}$/.test(authorSecret)){authorSecret=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('odj-author-v2',authorSecret)}}catch(e){authorSecret=''}
 function escShared(v){const el=document.createElement('div');el.textContent=String(v??'');return el.innerHTML}
 function pointFromServer(p,i){const c=colors[i%colors.length];return {id:i,remoteId:p.id,title:escShared(p.titre),body:(originalCards.find(o=>plainTitle(o.title)===p.titre&&legacyText(o.body)===p.description)?.body||'<p>'+escShared(p.description).replace(/\n/g,'<br>')+'</p>'),light:c[0],accent:c[1],icon:''}}
-async function api(payload){const options=payload?{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(payload)}:{cache:'no-store'};const r=await fetch(endpoint,options);if(!r.ok)throw Error('Connexion impossible ('+r.status+').');const j=await r.json();if(!j.ok)throw Error(j.erreur||'Erreur serveur.');return j}
+async function api(payload){
+ const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),25000);
+ try{
+ const options=payload?{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(payload),signal:controller.signal}:{cache:'no-store',signal:controller.signal};
+ const r=await fetch(endpoint,options);if(!r.ok)throw Error('Connexion impossible ('+r.status+').');const j=await r.json();if(!j.ok)throw Error(j.erreur||'Erreur serveur.');return j
+ }catch(e){if(e.name==='AbortError')throw Error('Google Sheets ne répond pas. Relance la récupération pour reprendre sans doublons.');throw e}finally{clearTimeout(timeout)}
+}
 async function refreshShared(force=false){if(syncing||migrating||(!force&&(!overlay.hidden||gesture||entrance)))return;syncing=true;const status=document.querySelector('#odjSync');try{const state=await api();if(state.version!==2)throw Error('Le nouveau script doit être déployé.');if(!authorSecret)throw Error('Stockage local indisponible.');const mine=await api({action:'mesPoints',secret:authorSecret});const snapshot=JSON.stringify([state,mine.ids]);if(snapshot!==lastSnapshot||force){const prev=data[visiblePeople()[current()]?.id]?.remoteId;stopInertia();owned=new Set(mine.ids);remoteMeeting=state.reunion?.id||'';meeting=legacyDate(state.reunion?.date)||state.reunion?.date||'';data.splice(0,data.length,...state.points.map(pointFromServer));let keys=[];try{keys=JSON.parse(localStorage.getItem('odj-done-'+remoteMeeting)||'[]')}catch(e){}done=data.filter(d=>keys.includes(d.remoteId)).map(d=>d.id);archives=state.archives.map(a=>({meeting:a.date,data:a.points.map(pointFromServer),done:[]}));sharedReady=true;lastSnapshot=snapshot;const position=visiblePeople().findIndex(d=>d.remoteId===prev);rotation=position<0?0:-position*ringStep(visiblePeople().length);document.querySelector('#meetingDate').textContent=meeting?dateLabel(meeting):'Aucune réunion active';render()}status.textContent=remoteMeeting?'':'Aucune réunion active : appuyer cinq fois sur le titre pour récupérer les anciens points.';document.querySelector('#addFab').disabled=!remoteMeeting}catch(e){status.textContent='Synchronisation indisponible : '+e.message;document.querySelector('#addFab').disabled=true;sharedReady=false;owned.clear();render()}finally{syncing=false}}
 function requestAdminCode(){return new Promise(resolve=>{
  const o=document.createElement('div');o.id='adminCodeOverlay';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','adminCodeTitle');
@@ -167,22 +173,22 @@ async function migrateLegacy(button){
   let state=await api();let ticket=JSON.parse(localStorage.getItem('odj-migration-ticket-v2')||'null');
   if(state.reunion&&(!ticket||ticket.id!==state.reunion.id)){throw Error('Une réunion partagée existe déjà. Import automatique bloqué pour éviter les doublons.')}
   if(!state.reunion){const created=await api({action:'nouvelleReunion',date,code});ticket={id:created.id,secret:Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('')};localStorage.setItem('odj-migration-ticket-v2',JSON.stringify(ticket));state=await api()}
-  else {await api({action:'modifierDate',date,code})}
+  else if(legacyDate(state.reunion.date)!==date){await api({action:'modifierDate',date,code})}
   if(state.reunion?.id!==ticket.id)throw Error('La réunion active a changé.');
   const available=[...state.points],doneIds=[],newRead={};
   for(let i=0;i<items.length;i++){
    const p=items[i];button.textContent='Transfert '+(i+1)+' / '+items.length+'…';
-   const index=available.findIndex(x=>x.titre===p.title&&x.description===p.description);
+   const normalize=v=>String(v??'').replace(/\r\n?/g,'\n').trim().normalize('NFC');const index=available.findIndex(x=>normalize(x.titre)===normalize(p.title)&&normalize(x.description)===normalize(p.description));
    let id;if(index>=0){id=available.splice(index,1)[0].id}else{id=(await api({action:'ajouterPoint',reunionId:ticket.id,titre:p.title,description:p.description,secret:p.original?ticket.secret:authorSecret})).id}
    if(legacySnapshot.done.includes(p.old.id))doneIds.push(id);
    const previous=readStates[legacySnapshot.meeting+'|'+p.old.id+'|'+p.old.title];if(previous)newRead[ticket.id+'|'+id]=previous;
   }
-  const verified=await api();if(verified.reunion?.id!==ticket.id||verified.points.length<items.length)throw Error('Vérification du transfert incomplète.');
+  const verified=await api();if(verified.reunion?.id!==ticket.id||verified.points.length<items.length)throw Error('Vérification du transfert incomplète.');const check=[...verified.points];for(const p of items){const norm=v=>String(v??'').replace(/\r\n?/g,'\n').trim().normalize('NFC');const k=check.findIndex(x=>norm(x.titre)===norm(p.title)&&norm(x.description)===norm(p.description));if(k<0)throw Error('Point manquant : '+p.title);check.splice(k,1)}
   localStorage.setItem('odj-done-'+ticket.id,JSON.stringify(doneIds));Object.assign(readStates,newRead);localStorage.setItem('odj-read-states-v1',JSON.stringify(readStates));
   localStorage.setItem('odj-migration-complete-v2',ticket.id);localStorage.removeItem('odj-migration-ticket-v2');overlay.hidden=true;
   alert(items.length+' points transférés. Ils sont maintenant partagés.');
  }catch(e){alert('Transfert interrompu : '+e.message+' Les données locales sont conservées.');}
- finally{migrating=false;button.disabled=false;button.textContent='Récupérer mes anciens points';await refreshShared(true)}
+ finally{migrating=false;button.disabled=false;button.textContent='Reprendre la récupération des '+items.length+' points';await refreshShared(true)}
 }
 let deleting=false;async function deletePoint(id){if(deleting||!sharedReady||!owned.has(id))return;if(!confirm('Supprimer définitivement ce point pour tous les participants ?'))return;deleting=true;try{await api({action:'supprimerPoint',id,secret:authorSecret});overlay.hidden=true;await refreshShared(true)}catch(e){alert(e.message)}finally{deleting=false}}
 stage.addEventListener('click',e=>{const t=e.target.closest('.odjTrash');if(!t)return;e.stopPropagation();const d=data[Number(t.closest('.personCard').dataset.id)];if(d)deletePoint(d.remoteId)});
