@@ -83,9 +83,19 @@ function returnToFront(id){
  const blend=Math.min(1,(14-n)/3);
  return Math.sign(Math.sin(a))*(degrees*Math.PI/180*blend+steps*ringStep(n)*(1-blend));
 },clampLoop=(x,a,b)=>Math.max(a,Math.min(b,x));function updateContextAction(){}function rebuildCarousel(){render()}let reflow=null,flowFrame=0,displayCount=0;
-let gapFrame=0,restingHeight=null;
+let gapFrame=0,restingHeight=null,measureFlow=null;
+function setFlowPosition(axis,label){
+ carousel.style.top=axis+'px';
+ carousel.style.bottom=-axis+'px';
+ document.querySelector('#totalPoints').style.top=label+'px';
+}
 function alignCardGap(cards,frontEdge,backEdge){
  cancelAnimationFrame(gapFrame);
+ if(reflow?.to){
+   const {from,to,u}=reflow;
+   setFlowPosition(from.axis+(to.axis-from.axis)*u,from.label+(to.label-from.label)*u);
+   return;
+ }
  if(entrance||gesture||lift)return;
  const pile=document.querySelector('#pile'),count=document.querySelector('#totalPoints');
  if(!pile.firstElementChild)return;
@@ -106,6 +116,10 @@ function alignCardGap(cards,frontEdge,backEdge){
  const gap=Math.max(8,(pileTop-dateBottom-counter.height-height)/3);
  const dy=pileTop-gap-bottom;
  const dc=dateBottom+gap-counter.top;
+ if(measureFlow){
+   measureFlow.to={axis:measureFlow.from.axis+dy,label:measureFlow.from.label+dc};
+   return;
+ }
  const smooth=!reduced&&carousel.style.top&&Math.max(Math.abs(dy),Math.abs(dc))>.5;
  const fraction=smooth ? .28 : 1;
  if(Math.abs(dc)>.04)count.style.top=((parseFloat(count.style.top)||0)+dc*fraction)+'px';
@@ -119,7 +133,7 @@ function alignCardGap(cards,frontEdge,backEdge){
  });
 }
 function layoutCarousel(animate=true){
-  const n=visiblePeople().length;if(!n){document.querySelector('#totalPoints').style.top='';return}
+  const n=visiblePeople().length;if(!n)return;
   const cards=[...carousel.querySelectorAll('.personCard')];
   if(cards.length!==n){rebuildCarousel();return}
   const w=carousel.clientWidth,h=carousel.clientHeight;if(!w||!h)return;const progress=reflow?.u??1;
@@ -301,14 +315,28 @@ if(pile.dataset.key!==key){
  carousel.innerHTML='';people.forEach(d=>{const c=document.createElement('button');c.key=key(d);c.className='personCard';c.dataset.id=d.id;c.setAttribute('aria-label',d.title);c.style.setProperty('--light',d.light);c.style.setProperty('--accent',d.accent);c.innerHTML='<div class="cardLayer frontLayer"><strong>'+d.title+'</strong></div><div class="cardLayer rearLayer"></div>';c.querySelector('strong').dataset.read=readState(d.id);carousel.append(c);
  if(reflow&&!positions.has(c.key)&&focusId!==d.id)c.animate?.([{scale:'0'},{scale:'1'}],{duration:420,easing:'cubic-bezier(.4,0,.2,1)'});
  });
- fitCards();counts();layoutCarousel(false);
+ fitCards();counts();
+ if(reflow){
+   // Measure the settled projection once, before the first frame is painted.
+   const flow=reflow;
+   flow.from={axis:parseFloat(carousel.style.top)||0,label:parseFloat(document.querySelector('#totalPoints').style.top)||0};
+   measureFlow=flow;reflow=null;
+   try{
+     layoutCarousel(false);
+     if(focusId!==null&&flow.to){
+       const target=carousel.querySelector('[data-id="'+focusId+'"]');
+       if(target)flow.landing={transform:getComputedStyle(target).transform,dy:flow.to.axis-flow.from.axis};
+     }
+   }finally{measureFlow=null;reflow=flow}
+ }
+ layoutCarousel(false);
  if(!reflow)return;
  const start=performance.now(),flow=reflow;
  function tick(now){
    if(reflow!==flow)return;
    const t=clampLoop((now-start)/430,0,1);
    flow.u=t*t*(3-2*t);
-   if(t===1)reflow=null;
+   if(t===1){if(flow.to)setFlowPosition(flow.to.axis,flow.to.label);reflow=null;}
    layoutCarousel(false);
    if(t<1)flowFrame=requestAnimationFrame(tick);
  }
@@ -430,8 +458,9 @@ function endLift(e){
  const target=carousel.querySelector('[data-id="'+id+'"]');
  if(!origin||!target)return;
  const rect=carousel.getBoundingClientRect();
- const end=new DOMMatrix().translate(rect.left+rect.width/2,rect.top+rect.height/2)
-  .multiply(new DOMMatrix(getComputedStyle(target).transform));
+ const landing=reflow?.landing;
+ const end=new DOMMatrix().translate(rect.left+rect.width/2,rect.top+rect.height/2+(landing?.dy||0))
+  .multiply(new DOMMatrix(landing?.transform||getComputedStyle(target).transform));
  flyBetween(target.cloneNode(true),target,origin.scale(w/target.offsetWidth,h/target.offsetHeight),end,null,true);
 }
 for(const type of ['pointerup','pointercancel','lostpointercapture'])stackButton.addEventListener(type,endLift);
