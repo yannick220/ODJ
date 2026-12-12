@@ -12,10 +12,10 @@ header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
 #agendaTitle{grid-area:1/1;margin:0!important;width:fit-content}
 #meetingDate{grid-area:2/1;margin:6px 0 0;line-height:1.35}
 #totalPoints,.odjSync{grid-column:1/-1;text-align:center}
-#totalPoints{margin:calc(var(--space) + clamp(12px,2.4dvh,22px)) 0 0!important}
+#totalPoints{position:relative;margin:calc(var(--space) + clamp(12px,2.4dvh,22px)) 0 0!important}
 .odjSync:empty{display:none}
 @media(max-width:440px){#meetingDate{grid-column:1/-1}.agendaTools{grid-row:1}.deferredButton{gap:6px}}
-#done{gap:clamp(18px,2.8dvh,24px)}
+#done{top:-12px;gap:clamp(21px,3.3dvh,28px)}
 #doneCount{line-height:1.2}
 
 .deferredButton{display:flex;align-items:center;gap:9px;min-height:44px;padding:8px 10px 8px 14px;border-radius:999px;background:#f2f2f7;font-size:13px;font-weight:700;touch-action:manipulation}
@@ -83,33 +83,43 @@ function returnToFront(id){
  const blend=Math.min(1,(14-n)/3);
  return Math.sign(Math.sin(a))*(degrees*Math.PI/180*blend+steps*ringStep(n)*(1-blend));
 },clampLoop=(x,a,b)=>Math.max(a,Math.min(b,x));function updateContextAction(){}function rebuildCarousel(){render()}let reflow=null,flowFrame=0,displayCount=0;
-let gapFrame=0;
-function alignCardGap(cards,frontEdge){
+let gapFrame=0,restingHeight=null;
+function alignCardGap(cards,frontEdge,backEdge){
  cancelAnimationFrame(gapFrame);
  if(entrance||gesture||lift)return;
- const pile=document.querySelector('#pile');
+ const pile=document.querySelector('#pile'),count=document.querySelector('#totalPoints');
  if(!pile.firstElementChild)return;
- const gap=document.querySelector('#totalPoints').getBoundingClientRect().top-
-           document.querySelector('#meetingDate').getBoundingClientRect().bottom;
- let top=Infinity,bottom=-Infinity;
- for(const sheet of pile.children)top=Math.min(top,sheet.getBoundingClientRect().top);
- // Use a virtual front card, independent of the current rotation.
- if(frontEdge===undefined)bottom=cards[0].getBoundingClientRect().bottom;
- else bottom=carousel.getBoundingClientRect().top+frontEdge;
- const delta=top-bottom-gap;
- if(Math.abs(delta)>.05){
-   const offset=parseFloat(carousel.style.top)||0;
-   const smooth=!reduced&&carousel.style.top&&Math.abs(delta)>.5;
-   const shift=offset+(smooth?delta*.28:delta);
+ const dateBottom=document.querySelector('#meetingDate').getBoundingClientRect().bottom;
+ const counter=count.getBoundingClientRect();
+ const pileTop=Math.min(...Array.from(pile.children,sheet=>sheet.getBoundingClientRect().top));
+ // Use the full projected ring for a stationary axis, even between two cards.
+ const ring=carousel.getBoundingClientRect();
+ const bounds=frontEdge===undefined?cards[0].getBoundingClientRect():null;
+ const key=[cards.length,ring.width,ring.height,cameraPitch].join('/');
+ const atRest=Math.abs(Math.sin(rotation*cards.length/2))<.00001;
+ if(!bounds&&!reflow&&atRest&&restingHeight?.key!==key){
+   const edges=cards.map(card=>card.getBoundingClientRect());
+   restingHeight={key,height:Math.max(...edges.map(r=>r.bottom))-Math.min(...edges.map(r=>r.top))};
+ }
+ const height=bounds?bounds.height:!reflow&&restingHeight?.key===key?restingHeight.height:frontEdge-backEdge;
+ const bottom=bounds?bounds.bottom:ring.top+frontEdge;
+ const gap=Math.max(8,(pileTop-dateBottom-counter.height-height)/3);
+ const dy=pileTop-gap-bottom;
+ const dc=dateBottom+gap-counter.top;
+ const smooth=!reduced&&carousel.style.top&&Math.max(Math.abs(dy),Math.abs(dc))>.5;
+ const fraction=smooth ? .28 : 1;
+ if(Math.abs(dc)>.04)count.style.top=((parseFloat(count.style.top)||0)+dc*fraction)+'px';
+ if(Math.abs(dy)>.04){
+   const shift=(parseFloat(carousel.style.top)||0)+dy*fraction;
    carousel.style.top=shift+'px';
    carousel.style.bottom=-shift+'px';
-   if(smooth)gapFrame=requestAnimationFrame(()=>{
-     if(cards[0]?.isConnected)alignCardGap(cards,frontEdge);
-   });
  }
+ if(smooth)gapFrame=requestAnimationFrame(()=>{
+   if(cards[0]?.isConnected)alignCardGap(cards,frontEdge,backEdge);
+ });
 }
 function layoutCarousel(animate=true){
-  const n=visiblePeople().length;if(!n)return;
+  const n=visiblePeople().length;if(!n){document.querySelector('#totalPoints').style.top='';return}
   const cards=[...carousel.querySelectorAll('.personCard')];
   if(cards.length!==n){rebuildCarousel();return}
   const w=carousel.clientWidth,h=carousel.clientHeight;if(!w||!h)return;const progress=reflow?.u??1;
@@ -237,7 +247,7 @@ function layoutCarousel(animate=true){
   const frontZ=depthAt(0)+frontDepth;
   const halfHeight=(LOOP_BASE+popScale)*aspect/2;
   const frontEdge=h/2+centerY+f*(halfHeight*cp+frontZ*sp)/(D+halfHeight*sp-frontZ*cp);
-  alignCardGap(cards,frontEdge);
+  alignCardGap(cards,frontEdge,h/2+centerY+top);
   updateContextAction();
 }
 
@@ -545,7 +555,7 @@ async function api(payload){
  const r=await fetch(endpoint,options);if(!r.ok)throw Error('Connexion impossible ('+r.status+').');const j=await r.json();if(!j.ok)throw Error(j.erreur||'Erreur serveur.');return j
  }catch(e){if(e.name==='AbortError')throw Error('Google Sheets ne répond pas. Relance la récupération pour reprendre sans doublons.');throw e}finally{clearTimeout(timeout)}
 }
-async function refreshShared(force=false){if(syncing||migrating||(!force&&(!overlay.hidden||gesture||entrance)))return;syncing=true;const status=document.querySelector('#odjSync');try{const state=await api();if(state.version!==2)throw Error('Le nouveau script doit être déployé.');reportSupported=state.capabilities?.reportPoints===1;if(!authorSecret)throw Error('Stockage local indisponible.');const mine=await api({action:'mesPoints',secret:authorSecret});const snapshot=JSON.stringify([state,mine.ids]);if(snapshot!==lastSnapshot||force){const prev=data[visiblePeople()[current()]?.id]?.remoteId;stopInertia();owned=new Set(mine.ids);remoteMeeting=state.reunion?.id||'';meeting=legacyDate(state.reunion?.date)||state.reunion?.date||'';data.splice(0,data.length,...state.points.map(pointFromServer));loadDeferred();let keys=[];try{keys=JSON.parse(localStorage.getItem('odj-done-'+remoteMeeting)||'[]')}catch(e){}done=data.filter(d=>keys.includes(d.remoteId)&&!deferred.has(String(d.remoteId))).map(d=>d.id);archives=state.archives.map(a=>({meeting:a.date,data:a.points.map(pointFromServer),done:[]}));sharedReady=true;lastSnapshot=snapshot;const position=visiblePeople().findIndex(d=>d.remoteId===prev);rotation=position<0?0:-position*ringStep(visiblePeople().length);document.querySelector('#meetingDate').textContent=meeting?dateLabel(meeting):'Aucune réunion active';render()}status.textContent=remoteMeeting?'':'Aucune réunion active : appuyer cinq fois sur le titre pour récupérer les anciens points.';document.querySelector('#addFab').disabled=!remoteMeeting}catch(e){status.textContent='Synchronisation indisponible : '+e.message;document.querySelector('#addFab').disabled=true;sharedReady=false;owned.clear();render()}finally{syncing=false}}
+async function refreshShared(force=false){if(syncing||migrating||(!force&&(!overlay.hidden||gesture||entrance)))return;syncing=true;const status=document.querySelector('#odjSync');try{const state=await api();if(state.version!==2)throw Error('Le nouveau script doit être déployé.');reportSupported=state.capabilities?.reportPoints===1;if(!authorSecret)throw Error('Stockage local indisponible.');const mine=await api({action:'mesPoints',secret:authorSecret});const snapshot=JSON.stringify([state,mine.ids]);if(snapshot!==lastSnapshot||force){const prev=data[visiblePeople()[current()]?.id]?.remoteId;stopInertia();owned=new Set(mine.ids);remoteMeeting=state.reunion?.id||'';meeting=legacyDate(state.reunion?.date)||state.reunion?.date||'';data.splice(0,data.length,...state.points.map(pointFromServer));loadDeferred();let keys=[];try{keys=JSON.parse(localStorage.getItem('odj-done-'+remoteMeeting)||'[]')}catch(e){}done=data.filter(d=>keys.includes(d.remoteId)&&!deferred.has(String(d.remoteId))).map(d=>d.id);archives=state.archives.map(a=>({meeting:a.date,data:a.points.map(pointFromServer),done:[]}));sharedReady=true;lastSnapshot=snapshot;const position=visiblePeople().findIndex(d=>d.remoteId===prev);rotation=position<0?0:-position*ringStep(visiblePeople().length);document.querySelector('#meetingDate').textContent=meeting?dateLabel(meeting):'Aucune réunion active';render()}status.textContent=remoteMeeting?'':'Aucune réunion active : appuyer cinq fois sur le titre pour récupérer les anciens points.';layoutCarousel(false);document.querySelector('#addFab').disabled=!remoteMeeting}catch(e){status.textContent='Synchronisation indisponible : '+e.message;document.querySelector('#addFab').disabled=true;sharedReady=false;owned.clear();render()}finally{syncing=false}}
 function requestAdminCode(){return new Promise(resolve=>{
  const o=document.createElement('div');o.id='adminCodeOverlay';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','adminCodeTitle');
  o.innerHTML='<form id="adminCodeForm"><h2 id="adminCodeTitle">Code administrateur</h2><input aria-label="Code administrateur" type="password" inputmode="numeric" autocomplete="off" required><div class="adminButtons"><button type="button" class="adminCancel">Annuler</button><button type="submit" class="primary">Valider</button></div></form>';
