@@ -12,7 +12,7 @@ header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
 #agendaTitle{grid-area:1/1;margin:0!important;width:fit-content}
 #meetingDate{grid-area:2/1;margin:6px 0 0;line-height:1.35}
 #totalPoints,.odjSync{grid-column:1/-1;text-align:center}
-#totalPoints{margin:var(--space) 0 0!important}
+#totalPoints{margin:calc(var(--space) + clamp(12px,2.4dvh,22px)) 0 0!important}
 .odjSync:empty{display:none}
 @media(max-width:440px){#meetingDate{grid-column:1/-1}.agendaTools{grid-row:1}.deferredButton{gap:6px}}
 #done{gap:clamp(18px,2.8dvh,24px)}
@@ -23,7 +23,7 @@ header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
 .deferredButton:active{transform:scale(.97)}
 .deferredCount{display:grid;place-items:center;min-width:26px;height:26px;padding:0 7px;border-radius:999px;background:#171717;color:#fff;font-size:12px}
 .deferredButton:focus-visible,.deferredItem button:focus-visible{outline:2px solid #171717;outline-offset:3px}
-#stage{height:clamp(145px,calc(100dvh - 390px),400px)!important}
+#stage{margin-top:clamp(-8px,-0.8dvh,-4px);height:clamp(145px,calc(100dvh - 390px),400px)!important}
 .deferCue{position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:600;padding:8px 14px;border-radius:999px;background:#171717;color:white;font-size:12px;font-weight:700;white-space:nowrap;pointer-events:none}
 .deferCue[hidden]{display:none}
 .deferredItem{display:flex;align-items:center;gap:8px}
