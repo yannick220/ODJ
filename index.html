@@ -46,16 +46,23 @@ header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
 .sheet:not(.reading) .sheetHead{min-height:0;padding:26px 24px 16px}
 .overlay.keyboard-fit .sheetFrame>.sheet{max-height:min(78dvh,640px,calc(var(--vv-height,100dvh) - 16px))!important}
 #adminCodeForm{max-height:min(78dvh,640px,100%)}
+</style><style>
+#done,.personCard{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#pile .mini{display:grid!important;place-items:center;overflow:hidden}
+#pile .mini strong{display:grid;align-content:center;width:168px;height:90px;line-height:1.04;font-weight:800;letter-spacing:-.045em;overflow-wrap:anywhere;text-wrap:balance;color:#929292}
+#pile strong[data-read=read]{color:#2f8458}
+#pile strong[data-read=partial]{color:#ef8a24}
 </style></head><body><main><header><button class="archiveFab" id="archiveFab" aria-label="Archives"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="5" rx="2"/><path d="M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M10 12h4"/></svg></button><div class="agendaTools"><button class="deferredButton" id="deferredBtn" type="button" aria-label="0 point à reporter" aria-haspopup="dialog" aria-controls="overlay"><span id="reportLabel">Point à reporter</span><span class="deferredCount" id="deferredCount" aria-hidden="true">0</span></button></div><h1 id="agendaTitle">ODJ</h1><p id="meetingDate">2 décembre 2026</p><p id="totalPoints" aria-live="polite"></p><p class="odjSync" id="odjSync" role="status">Connexion à l’ordre du jour partagé…</p></header><div id="stage"><div id="carousel"></div><div class="deferCue" id="deferCue" hidden>↑ À reporter</div><div id="finish" class="finish" hidden>Tous les points ont été classés ✓</div></div><div class="nav"><button id="prev" aria-label="Précédent">‹</button><span id="count"></span><button id="next" aria-label="Suivant">›</button></div><p class="hint">Glisse pour tourner · touche pour lire · glisse vers le bas pour traiter</p><button class="done" id="done"><div class="pile" id="pile"></div><b id="doneCount"></b></button><footer>MDL · Bureau & conseil d’administration</footer></main><button class="addFab" id="addFab" aria-label="Ajouter un point">+</button><div class="overlay" id="overlay" hidden><div class="sheetFrame"><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="sheetHead" id="sheetHead"><h2 id="sheetTitle"></h2></div><div class="body" id="body"></div><div class="actions" id="actions"></div></section><button id="odjSheetTrash" type="button" aria-label="Supprimer ce point" hidden></button></div></div><script>
 const data=[{"title":"Déclaration en préfecture","body":"<p>Pour finaliser la déclaration, réunir les informations des membres du bureau : présidence, vice-présidence, trésorerie, vice-trésorerie et secrétaires.</p><ul><li>Nom et prénom</li><li>Adresse postale et date de naissance</li><li>Adresse mail et numéro de téléphone</li></ul><p>Regrouper les informations dans un seul fichier numérique (Word, PDF ou équivalent) et me l'envoyer directement à <a href=\"mailto:ydevin27@gmail.com\">ydevin27@gmail.com</a>. Ne pas publier ces données sur le site ou dans le groupe WhatsApp.</p>"},{"title":"Organisation et communication","body":"<h3>Un rendez-vous chaque mercredi midi</h3><p>Valider un créneau de 15 à 30 minutes pour faire le bilan de la semaine et préparer la suivante. Pas besoin que tout le monde soit présent : trois ou quatre membres du bureau ou du CA peuvent suffire, à condition de relayer les échanges.</p><p>Je demanderai à la vie scolaire de préserver autant que possible ce créneau, en évitant les RI le mercredi midi sauf en dernier recours. Nos emplois du temps rendent les rencontres particulièrement difficiles cette année.</p><h3>WhatsApp, notre espace de travail</h3><p>Entre les réunions, échangez librement vos idées, questions et informations. Lorsqu'un message important nécessite d'être lu par tous, une réaction (👍 par exemple) permet de signaler qu'on en a pris connaissance.</p><p>Mon bureau reste ouvert en dehors de ces rendez-vous, sauf lorsque je suis en visio.</p>"},{"title":"Les cinq outils numériques","body":"<h3>1. Calendrier collaboratif</h3><span class=\"tag\">Déjà prêt · Présentation en janvier</span><p>Un calendrier Kanban et Gantt pour planifier les événements, les tâches et les étapes de préparation.</p><h3>2. Comptabilité</h3><span class=\"tag\">Objectif : rentrée de janvier</span><p>Repartir sur des bases saines après plusieurs années de gestion peu structurée. Construire avec les responsables de la comptabilité un outil gratuit, intuitif et adapté à nos besoins. Les personnes autorisées, dont moi-même pour les dépenses que j'engage, pourront enregistrer leurs factures depuis leur téléphone, de manière sécurisée et synchronisée, sans manipuler de tableur.</p><h3>3. Boutique en ligne</h3><span class=\"tag\">Objectif : mai–juin</span><p>Réfléchir au maintien de la coopérative, qui favorise les adhésions à la MDL. Concevoir un véritable outil de réservation et d'achat pour les inscriptions, éventuellement étendu à d'autres articles.</p><h3>4. Outil de paiement</h3><span class=\"tag\">À étudier sans précipitation</span><p>Le SumUp acheté l'an dernier est difficilement utilisable : connexion au Wi-Fi non résolue, réseau mobile insuffisant et commissions sur les transactions. Étudier une solution sécurisée sur téléphone ou tablette connectée au Wi-Fi du lycée, reposant sur HelloAsso pour éviter les commissions de transaction de l'association, sous réserve de faisabilité.</p><h3>5. Site web de la MDL</h3><span class=\"tag\">Objectif : début janvier</span><p>Créer le premier site web de la MDL en vingt ans, pour présenter l'association, ses projets, ses partenaires et relier ses outils.</p><div class=\"note\">Je développerai ces outils en vibe coding. Les élèves qui souhaitent participer au développement sont les bienvenus. L'objectif est de privilégier la qualité plutôt que la précipitation.</div>"},{"title":"Club des entreprises partenaires","body":"<p>Imaginer un réseau d'entreprises qui soutiennent financièrement les projets de la MDL.</p><ul><li>Quelles entreprises solliciter ?</li><li>Quel soutien leur demander ?</li><li>Comment valoriser leur engagement sur le site, les affiches et les événements, dans le respect du cadre applicable ?</li></ul>"},{"title":"Projets verts et biodiversité","body":"<h3>Les équipements pour les oiseaux</h3><p>Les équipements financés par la subvention de l'an dernier restent à installer avec Jean-Claude. Prévoir un petit moment la semaine prochaine pour participer à l'installation et prendre quelques photos.</p><h3>Une nouvelle subvention de 1 500 €</h3><p>Si vous avez des idées autour de la biodiversité, des espaces verts ou de l'environnement, elles pourront être prioritaires, dans le respect des conditions de la subvention. Sinon, les projets prévus dans le dossier initial seront mis en œuvre.</p>"},{"title":"Événements et nouveaux projets","body":"<h3>Bal de Noël</h3><p>Me transmettre l'affiche pour que je puisse vous aider à préparer l'événement. Échanger avec la vie scolaire dans une démarche constructive : le bureau vient de prendre ses fonctions et mérite d'être accompagné malgré les délais courts.</p><h3>Décoration de Noël</h3><p>Des décorations sont disponibles dans le placard du couloir, en face des toilettes. Vous pouvez les utiliser pour décorer la MDL. Quelques achats complémentaires sont envisageables si nécessaire.</p><h3>Saint-Valentin</h3><p>Souhaitez-vous reconduire la vente de roses organisée ces dernières années ?</p><h3>Bal de promo</h3><p>Anticiper dès maintenant son organisation et les grandes étapes de préparation.</p><h3>Photos de classe · Mars</h3><p>Contacter Madame Merle pour confirmer la date et savoir quand un ou deux membres pourront l'aider à préparer le planning de rotation des classes.</p><h3>Résidence artistique de Romain</h3><p>Réfléchir à la manière dont la MDL pourrait s'associer à cette résidence. La forme reste à inventer ensemble.</p><h3>Vos autres projets</h3><p>Qu'avez-vous envie de mettre en place cette année ? Je suis disponible pour vous accompagner de bout en bout : montage, financement, organisation et logistique.</p>"}];const originalCards=JSON.parse(JSON.stringify(data));const colors=[['#dbeafe','#91b8ff','📋'],['#e9ddff','#bca4f8','💬'],['#d9f6f1','#8edfd1','💻'],['#ffe9c9','#ffc47e','🤝'],['#e1f4d8','#a8dc8f','🌱'],['#ffe0e8','#f6a4c1','🎉']];data.forEach((d,i)=>Object.assign(d,{id:i,light:colors[i][0],accent:colors[i][1],icon:colors[i][2]}));try{const extras=JSON.parse(localStorage.getItem('odj-extra-2026-12-02')||'[]');extras.forEach(d=>data.push(d))}catch(e){}let done=[];try{done=JSON.parse(localStorage.getItem('odj-2026-12-02')||'[]').filter(i=>data[i])}catch(e){}let meeting='2026-12-02',archives=[];try{const state=JSON.parse(localStorage.getItem('odj-meetings-v1')||'null');if(state){meeting=state.meeting;archives=state.archives;data.splice(0,data.length,...state.data);done=state.done}}catch(e){}const legacySnapshot={meeting,data:JSON.parse(JSON.stringify(data)),done:[...done]};function persistMeeting(){if(!sharedReady)return;try{localStorage.setItem('odj-done-'+remoteMeeting,JSON.stringify(done.map(i=>data[i]?.remoteId).filter(Boolean)))}catch(e){}}function dateLabel(d){return new Date((legacyDate(d)||d)+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}document.querySelector('#meetingDate').textContent=dateLabel(meeting);let rotation=0,entrance=null,raf=0;const carousel=document.querySelector('#carousel'),stage=document.querySelector('#stage'),overlay=document.querySelector('#overlay'),body=document.querySelector('#body'),actions=document.querySelector('#actions');const visiblePeople=()=>data.filter(d=>!done.includes(d.id)&&!deferred.has(String(d.remoteId)));const LOOP_R=2.5,LOOP_FRONT=1.8,LOOP_BASE=.86,LOOP_POP=.42,LOOP_ARR=.30,LOOP_ARC=1.25,LOOP_PITCH_MAX=16*Math.PI/180;let cameraPitch=LOOP_PITCH_MAX;let inertiaRaf=0;function stopInertia(){cancelAnimationFrame(raf);cancelAnimationFrame(inertiaRaf);entrance=null;carousel.classList.remove('entering')}const ringStep=n=>2*Math.PI/Math.max(1,n);const ringRadius=n=>n>10?LOOP_R*Math.sin(Math.PI/10)/Math.sin(Math.PI/n):LOOP_R,ringAngle=(i,n)=>rotation+i*2*Math.PI/n,clampLoop=(x,a,b)=>Math.max(a,Math.min(b,x));function updateContextAction(){}function rebuildCarousel(){render()}function layoutCarousel(animate=true){
   const n=visiblePeople().length;if(!n)return;
   const cards=[...carousel.querySelectorAll('.personCard')];
   if(cards.length!==n){rebuildCarousel();return}
-  const w=carousel.clientWidth,h=carousel.clientHeight;if(!w||!h)return;if(n===1){const c=cards[0];c.style.visibility='visible';c.style.opacity='1';c.style.filter='none';c.style.transform='scale('+Math.min(1.15,(w-40)/190,(h-32)/250)+')';c.querySelector('.frontLayer').style.opacity='1';c.querySelector('.rearLayer').style.opacity='0';return}
+  const w=carousel.clientWidth,h=carousel.clientHeight;if(!w||!h)return;if(n===1){const c=cards[0];c.style.visibility='visible';c.style.opacity='1';c.style.filter='none';c.style.transform='scale('+Math.min(1.15+.12*(1-cameraPitch/LOOP_PITCH_MAX),(w-40)/190,(h-32)/250)+')';c.querySelector('.frontLayer').style.opacity='1';c.querySelector('.rearLayer').style.opacity='0';return}
   const cw=cards[0].offsetWidth,ch=cards[0].offsetHeight,aspect=ch/cw;
   const compact=w<540;const R=ringRadius(n)*(compact?.48:.65),D=compact?8.8+(R-LOOP_R):7.6+(R-LOOP_R);const frontDepth=LOOP_FRONT*.38;
   const cp=Math.cos(cameraPitch),sp=Math.sin(cameraPitch);
   const pitchLimit=cameraPitch;
+  const popScale=LOOP_POP+.14*(1-cameraPitch/LOOP_PITCH_MAX);
   // Same world-space geometry and pinhole projection as ZUP. Fit the camera's
   // image to the mission viewport, not by scaling cards independently of the ring.
   let f=Math.min(w*3.5,window.innerHeight*2.1);
@@ -66,7 +73,7 @@ const data=[{"title":"Déclaration en préfecture","body":"<p>Pour finaliser la 
     const c=Math.cos(p),si=Math.sin(p);
     for(let i=0;i<96;i++){
       const a=i/96*2*Math.PI, pop=Math.pow(Math.max(0,Math.cos(a)),5);
-      const x=R*Math.sin(a),z=R*Math.cos(a)+frontDepth*pop,sc=LOOP_BASE+LOOP_POP*pop;
+      const x=R*Math.sin(a),z=R*Math.cos(a)+frontDepth*pop,sc=LOOP_BASE+popScale*pop;
       for(const u of [-.5,.5])for(const v of [-.5,.5]){
         const zz=z-u*sc*Math.sin(a),yy=-v*sc*aspect;
         const q=D-yy*si-zz*c;
@@ -82,7 +89,7 @@ const data=[{"title":"Déclaration en préfecture","body":"<p>Pour finaliser la 
   let bottom=-Infinity,top=Infinity;
   for(let i=0;i<96;i++){
     const a=i/96*2*Math.PI,pop=Math.pow(Math.max(0,Math.cos(a)),5);
-    const z=R*Math.cos(a)+frontDepth*pop,sc=LOOP_BASE+LOOP_POP*pop;
+    const z=R*Math.cos(a)+frontDepth*pop,sc=LOOP_BASE+popScale*pop;
     for(const u of [-.5,.5])for(const v of [-.5,.5]){
       const zz=z-u*sc*Math.sin(a),yy=-v*sc*aspect,q=D-yy*sp-zz*cp;
       const py=f*(-yy*cp+zz*sp)/q;
@@ -93,7 +100,7 @@ const data=[{"title":"Déclaration en préfecture","body":"<p>Pour finaliser la 
   const projected=[];
   cards.forEach((card,i)=>{
     const a=ringAngle(i,n),front=Math.max(0,Math.cos(a)),pop=front**5;
-    let wx=R*Math.sin(a),wy=0,wz=R*Math.cos(a)+frontDepth*pop,yaw=a,base=LOOP_BASE+LOOP_POP*pop,fade=1;
+    let wx=R*Math.sin(a),wy=0,wz=R*Math.cos(a)+frontDepth*pop,yaw=a,base=LOOP_BASE+popScale*pop,fade=1;
     if(entrance){
       const order=(i-entrance.first+n)%n,tt=entrance.t-order*LOOP_ARR,p=clampLoop(tt/LOOP_ARC,0,1);
       fade=p<1?Math.min(1,p*3):1;
@@ -137,7 +144,7 @@ const data=[{"title":"Déclaration en préfecture","body":"<p>Pour finaliser la 
 }
 
 
-function current(){const n=visiblePeople().length;return n?((Math.round(-rotation*n/(2*Math.PI))%n)+n)%n:0}function counts(){const deferredTotal=deferredPoints().length;document.querySelector('#deferredCount').textContent=deferredTotal;const label=deferredTotal>1?'Points à reporter':'Point à reporter';document.querySelector('#reportLabel').textContent=label;document.querySelector('#deferredBtn').setAttribute('aria-label',deferredTotal+' '+label.toLowerCase());const n=visiblePeople().length;document.querySelector('#totalPoints').textContent=n+' point'+(n===1?'':'s')+' restant à traiter';document.querySelector('#count').textContent=n? (current()+1)+' / '+n:'0 / 0';document.querySelector('#doneCount').textContent=done.length+' point'+(done.length===1?' traité':'s traités');document.querySelector('#finish').hidden=!(n===0&&data.length>0);document.querySelector('#finish').style.display=n===0&&data.length>0?'grid':'none';document.querySelector('#finish').textContent='Tous les points ont été classés';const pile=document.querySelector('#pile'),key=data.length+':'+done.join(',');
+function current(){const n=visiblePeople().length;return n?((Math.round(-rotation*n/(2*Math.PI))%n)+n)%n:0}function counts(){const deferredTotal=deferredPoints().length;document.querySelector('#deferredCount').textContent=deferredTotal;const label=deferredTotal>1?'Points à reporter':'Point à reporter';document.querySelector('#reportLabel').textContent=label;document.querySelector('#deferredBtn').setAttribute('aria-label',deferredTotal+' '+label.toLowerCase());const n=visiblePeople().length;document.querySelector('#totalPoints').textContent=n+' point'+(n===1?'':'s')+' restant à traiter';document.querySelector('#count').textContent=n? (current()+1)+' / '+n:'0 / 0';document.querySelector('#doneCount').textContent=done.length+' point'+(done.length===1?' traité':'s traités');document.querySelector('#finish').hidden=!(n===0&&data.length>0);document.querySelector('#finish').style.display=n===0&&data.length>0?'grid':'none';document.querySelector('#finish').textContent='Tous les points ont été classés';const pile=document.querySelector('#pile'),key=JSON.stringify([remoteMeeting,data.length,done.map(i=>[i,data[i]?.title])]);
 if(pile.dataset.key!==key){
  pile.dataset.key=key;
  // Reserve all layers up front, including points that can be restored.
@@ -158,17 +165,46 @@ if(pile.dataset.key!==key){
    node.style.setProperty('--turn',Math.cos(i*2.399+1)*Math.min(i*1.6,9)+'deg');
    node.style.zIndex=i+1;
    if(!node.parentNode)pile.append(node);
+   if(id!==null){
+     const label=node.firstElementChild||node.appendChild(document.createElement('strong'));
+     label.textContent=plainTitle(data[id].title);label.dataset.read=readState(id);
+     fitTitle(label,25,7);
+   }
  });
  old.forEach(node=>node.remove());
 }}function render(){carousel.innerHTML='';visiblePeople().forEach(d=>{const c=document.createElement('button');c.className='personCard';c.dataset.id=d.id;c.setAttribute('aria-label',d.title);c.style.setProperty('--light',d.light);c.style.setProperty('--accent',d.accent);c.innerHTML='<div class="cardLayer frontLayer"><strong>'+d.title+'</strong></div><div class="cardLayer rearLayer"></div>';c.querySelector('strong').dataset.read=readState(d.id);carousel.append(c)});fitCards();counts();layoutCarousel(false)}const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;function paint(){layoutCarousel(false);counts()}function animateTo(target){cancelAnimationFrame(raf);const from=rotation,t=performance.now(),duration=reduced?1:Math.min(850,380+Math.abs(target-from)*120);function frame(now){const p=Math.min(1,(now-t)/duration);rotation=from+(target-from)*(1-(1-p)**4);paint();if(p<1)raf=requestAnimationFrame(frame)}raf=requestAnimationFrame(frame)}function move(dir){const n=visiblePeople().length;if(n>1)animateTo(rotation+dir*2*Math.PI/n)}function snap(){const n=visiblePeople().length;if(n>1){const step=2*Math.PI/n;animateTo(Math.round(rotation/step)*step)}}function coast(v,axis,direction){cancelAnimationFrame(raf);if(visiblePeople().length<=1)return;const from=axis==='x'?rotation:cameraPitch;const sign=Math.sign(v)||direction||1;let target,duration;if(axis==='x'){const step=ringStep(visiblePeople().length);const projected=from+sign*Math.min(Math.abs(v)*460,step*4);target=(sign>0?Math.ceil(projected/step-1e-8):Math.floor(projected/step+1e-8))*step;if(Math.abs(target-from)<.00001)target=from;duration=Math.max(550,Math.min(1900,Math.abs(target-from)/Math.max(Math.abs(v),.001)*2.5))}else{target=clampLoop(from+v*240,0,LOOP_PITCH_MAX);duration=650}const start=performance.now(),distance=target-from;const slope=Math.min(3,Math.max(0,Math.abs(v)*duration/Math.max(Math.abs(distance),.00001)));function tick(now){const t=Math.min(1,(now-start)/(reduced?1:duration));const progress=(-2*t*t*t+3*t*t)+slope*(t*t*t-2*t*t+t);const value=from+distance*progress;if(axis==='x')rotation=value;else cameraPitch=value;paint();if(t<1)raf=requestAnimationFrame(tick)}raf=requestAnimationFrame(tick)}document.querySelector('#prev').onclick=()=>move(1);document.querySelector('#next').onclick=()=>move(-1);
-const SWIPE_THRESHOLD=45;let gesture=null;stage.addEventListener('pointerdown',e=>{if(entrance)return;cancelAnimationFrame(raf);gesture={x:e.clientX,y:e.clientY,r:rotation,p:cameraPitch,id:e.target.closest('.personCard')?.dataset.id,lastX:e.clientX,lastY:e.clientY,t:performance.now(),v:0,axis:null};stage.setPointerCapture(e.pointerId)});stage.addEventListener('pointermove',e=>{if(!gesture)return;const g=gesture,dx=e.clientX-g.x,dy=e.clientY-g.y,now=performance.now(),dt=Math.max(1,now-g.t);if(!g.axis&&Math.hypot(dx,dy)>8)g.axis=Math.abs(dx)>Math.abs(dy)?'x':'y';if(g.axis==='x'&&visiblePeople().length>1){rotation=g.r+dx*.012;g.v=.55*g.v+.45*(e.clientX-g.lastX)*.012/dt}else if(g.axis==='y'){cameraPitch=LOOP_PITCH_MAX;g.v=.35*g.v+.65*(e.clientY-g.lastY)*.002/dt}document.querySelector('#deferCue').hidden=!(g.axis==='y'&&dy<-20&&g.id!=null);g.lastX=e.clientX;g.lastY=e.clientY;g.t=now;paint();if(g.axis==="y"&&g.id!=null&&!reduced){g.card=carousel.querySelector('[data-id="'+g.id+'"]');if(g.card){g.card.style.translate="0 "+Math.min(86,Math.max(0,dy)*.75)+"px";g.card.style.zIndex=999}}});stage.addEventListener('pointerup',e=>{if(!gesture)return;const g=gesture;gesture=null;document.querySelector('#deferCue').hidden=true;const dx=e.clientX-g.x,dy=e.clientY-g.y,v=g.v*Math.exp(-(performance.now()-g.t)/220);if(g.axis==='y'&&dy<=-SWIPE_THRESHOLD&&g.id!=null){deferCard(+g.id);return}if(g.axis==='y'&&dy>=SWIPE_THRESHOLD&&g.id!=null){mark(+g.id);return}resetDrag(g);if(Math.hypot(dx,dy)<12&&g.id!=null){openCard(+g.id);return}if(g.axis==='x')coast(v,'x',Math.sign(dx));else snap()});function resetDrag(g){
+let viewFrame=0;
+function settleView(angle){
+ cancelAnimationFrame(viewFrame);
+ const from=cameraPitch,started=performance.now();
+ function step(now){
+  const t=reduced?1:Math.min(1,(now-started)/240);
+  cameraPitch=angle+(from-angle)*(1-t)**3;layoutCarousel(false);
+  if(t<1)viewFrame=requestAnimationFrame(step);
+ }
+ step(started);
+}
+stage.addEventListener('contextmenu',e=>e.preventDefault());
+const SWIPE_THRESHOLD=45;let gesture=null;stage.addEventListener('pointerdown',e=>{if(entrance||lift||gesture)return;stopInertia();cancelAnimationFrame(viewFrame);gesture={x:e.clientX,y:e.clientY,r:rotation,p:cameraPitch,id:e.target.closest('.personCard')?.dataset.id,lastX:e.clientX,lastY:e.clientY,t:performance.now(),v:0,axis:null};const g=gesture;
+ if(g.id!=null)g.hold=setTimeout(()=>{if(gesture===g&&!g.axis)g.adjust=true},420);
+ stage.setPointerCapture(e.pointerId)});stage.addEventListener('pointermove',e=>{if(!gesture)return;const g=gesture,dx=e.clientX-g.x,dy=e.clientY-g.y,now=performance.now(),dt=Math.max(1,now-g.t);if(!g.axis&&Math.hypot(dx,dy)>8)g.axis=Math.abs(dx)>Math.abs(dy)?'x':'y';if(g.adjust){
+   g.axis='view';
+   cameraPitch=clampLoop(g.p+dy*LOOP_PITCH_MAX/105,0,LOOP_PITCH_MAX);
+   layoutCarousel(false);return
+ }
+ if(g.axis==='x'&&visiblePeople().length>1){rotation=g.r+dx*.012;g.v=.55*g.v+.45*(e.clientX-g.lastX)*.012/dt}else if(g.axis==='y'){g.v=.35*g.v+.65*(e.clientY-g.lastY)*.002/dt}document.querySelector('#deferCue').hidden=!(g.axis==='y'&&dy<-20&&g.id!=null);g.lastX=e.clientX;g.lastY=e.clientY;g.t=now;paint();if(g.axis==="y"&&g.id!=null&&!reduced){g.card=carousel.querySelector('[data-id="'+g.id+'"]');if(g.card){g.card.style.translate="0 "+Math.min(86,Math.max(0,dy)*.75)+"px";g.card.style.zIndex=999}}});stage.addEventListener('pointerup',e=>{if(!gesture)return;const g=gesture;gesture=null;document.querySelector('#deferCue').hidden=true;const dx=e.clientX-g.x,dy=e.clientY-g.y,v=g.v*Math.exp(-(performance.now()-g.t)/220);clearTimeout(g.hold);
+ if(g.adjust){
+   const angle=dy<=-25?0:dy>=25?LOOP_PITCH_MAX:g.p;
+   settleView(angle);return
+ }
+ if(g.axis==='y'&&dy<=-SWIPE_THRESHOLD&&g.id!=null){deferCard(+g.id);return}if(g.axis==='y'&&dy>=SWIPE_THRESHOLD&&g.id!=null){mark(+g.id);return}resetDrag(g);if(Math.hypot(dx,dy)<12&&g.id!=null){openCard(+g.id);return}if(g.axis==='x')coast(v,'x',Math.sign(dx));else snap()});function resetDrag(g){
  if(!g?.card)return;
  const from=g.card.style.translate;
  g.card.style.translate='none';
  g.card.animate?.([{translate:from},{translate:'0 0'}],{duration:160,easing:'ease-out'});
  layoutCarousel(false)
 }
-stage.addEventListener('pointercancel',()=>{resetDrag(gesture);gesture=null;document.querySelector('#deferCue').hidden=true;snap()});
+stage.addEventListener('pointercancel',()=>{if(gesture?.adjust)settleView(gesture.p);clearTimeout(gesture?.hold);resetDrag(gesture);gesture=null;document.querySelector('#deferCue').hidden=true;snap()});
 function save(){persistMeeting();try{localStorage.setItem('odj-2026-12-02',JSON.stringify(done))}catch(e){}}function mark(id){
  if(done.includes(id)||deferred.has(String(data[id]?.remoteId)))return;
  stopInertia();
@@ -191,6 +227,9 @@ function save(){persistMeeting();try{localStorage.setItem('odj-2026-12-02',JSON.
  const tw=target.offsetWidth,th=target.offsetHeight;
  const end=new DOMMatrix().translate(pileBox.left+target.offsetLeft+ox,pileBox.top+target.offsetTop+oy)
    .multiply(new DOMMatrix(css.transform)).translate(tw/2-ox,th/2-oy).scale(tw/w,th/h);
+  flyBetween(src,target,start,end,css.boxShadow,false);
+}
+function flyBetween(src,target,start,end,shadow,up){
  const a=start.toFloat64Array(),b=end.toFloat64Array();
  target.style.visibility='hidden';
  Object.assign(src.style,{position:'fixed',left:'0',top:'0',translate:'none',pointerEvents:'none',zIndex:2000});
@@ -203,13 +242,59 @@ function save(){persistMeeting();try{localStorage.setItem('odj-2026-12-02',JSON.
    const u=t*(1+t-t*t);
    const m=a.map((v,k)=>(1-u)*v/a[15]+u*b[k]/b[15]);
    src.style.transform='matrix3d('+m.join(',')+')';
-   if(t>.72)title.style.visibility='hidden';
-   if(t>.7){face.style.transition='box-shadow 130ms,border-color 130ms';face.style.setProperty('box-shadow',css.boxShadow,'important');face.style.setProperty('border-color','transparent','important')}
+   title.style.transform='scaleY('+(1+(up?1-u:u)*.6)+')';
+   if(!up&&t>.7){face.style.transition='box-shadow 130ms,border-color 130ms';face.style.setProperty('box-shadow',shadow,'important');face.style.setProperty('border-color','transparent','important')}
    if(t<1)requestAnimationFrame(place);
-   else{target.style.visibility='';src.remove()}
+   else{target.style.visibility=up?'visible':'';src.remove()}
  }
  place(started);
-}let readStates={};try{readStates=JSON.parse(localStorage.getItem('odj-read-states-v1')||'{}')}catch(e){}let readingId=null;function readKey(id){return remoteMeeting+'|'+(data[id]?.remoteId||id)}function readState(id){return readStates[readKey(id)]||'new'}function checkRead(){if(readingId===null||overlay.hidden||!document.querySelector('.sheet').classList.contains('reading'))return;const id=readingId,key=readKey(id),complete=body.scrollHeight-body.scrollTop-body.clientHeight<=3;const state=complete||readStates[key]==='read'?'read':'partial';readStates[key]=state;localStorage.setItem('odj-read-states-v1',JSON.stringify(readStates));document.querySelector('#sheetTitle').dataset.read=state;const title=carousel.querySelector('[data-id="'+id+'"] strong');if(title)title.dataset.read=state}body.addEventListener('scroll',checkRead,{passive:true});function openCard(id){readingId=id;const d=data[id];if(!d)return;const t=document.querySelector('#odjSheetTrash');t.hidden=!(sharedReady&&owned.has(d.remoteId));t.innerHTML=trashSvg;t.onclick=()=>deletePoint(d.remoteId);stopInertia();overlay.hidden=false;document.querySelector('.sheet').classList.add('reading');document.querySelector('#sheetTitle').textContent=plainTitle(d.title);document.querySelector('.sheet').style.setProperty('--sheet-color',d.light);body.innerHTML=d.body;body.scrollTop=0;actions.innerHTML='';if(deferred.has(String(d.remoteId))){
+}const stackButton=document.querySelector('#done');
+let lift=null,ignoreTapUntil=0;
+stackButton.addEventListener('click',e=>{
+ if(e.detail&&performance.now()<ignoreTapUntil){e.stopImmediatePropagation();e.preventDefault()}
+},true);
+stackButton.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary||e.button!==0||!done.length||gesture)return;
+ const node=stackButton.querySelector('.mini:last-child');
+ if(!node||node.style.visibility==='hidden')return;
+ ignoreTapUntil=0;lift={node,x:e.clientX,y:e.clientY,p:e.pointerId};
+ stackButton.setPointerCapture(e.pointerId);
+});
+stackButton.addEventListener('pointermove',e=>{
+ if(!lift||e.pointerId!==lift.p)return;
+ const dy=Math.min(0,e.clientY-lift.y);
+ if(!reduced)lift.node.style.translate='0 '+Math.max(-80,dy*.75)+'px';
+});
+function endLift(e){
+ if(!lift||lift.p!==e.pointerId)return;
+ const {node,x,y}=lift;lift=null;
+ const dy=y-e.clientY;
+ if(Math.hypot(dy,x-e.clientX)>10)ignoreTapUntil=performance.now()+400;
+ const offset=parseFloat(node.style.translate.split(' ').pop())||0;
+ node.style.translate='none';
+ if(!node.isConnected||e.type!=='pointerup'||dy<SWIPE_THRESHOLD||dy<Math.abs(x-e.clientX)){
+   if(offset)node.animate?.([{translate:'0 '+offset+'px'},{translate:'none'}],{duration:160});return
+ }
+ const id=done.at(-1);
+ if(String(id)!==node.dataset.point)return;
+ stopInertia();
+ const box=node.parentNode.getBoundingClientRect(),css=getComputedStyle(node);
+ const [ox,oy]=css.transformOrigin.split(' ').map(parseFloat);
+ const w=node.offsetWidth,h=node.offsetHeight;
+ const origin=!reduced&&window.DOMMatrix&&new DOMMatrix()
+   .translate(box.left+node.offsetLeft+ox,box.top+node.offsetTop+oy+offset)
+   .multiply(new DOMMatrix(css.transform)).translate(w/2-ox,h/2-oy);
+ done.pop();save();
+ const list=visiblePeople();rotation=-list.findIndex(d=>d.id===id)*ringStep(list.length);render();
+ const target=carousel.querySelector('[data-id="'+id+'"]');
+ if(!origin||!target)return;
+ const rect=carousel.getBoundingClientRect();
+ const end=new DOMMatrix().translate(rect.left+rect.width/2,rect.top+rect.height/2)
+  .multiply(new DOMMatrix(getComputedStyle(target).transform));
+ flyBetween(target.cloneNode(true),target,origin.scale(w/target.offsetWidth,h/target.offsetHeight),end,null,true);
+}
+for(const type of ['pointerup','pointercancel','lostpointercapture'])stackButton.addEventListener(type,endLift);
+let readStates={};try{readStates=JSON.parse(localStorage.getItem('odj-read-states-v1')||'{}')}catch(e){}let readingId=null;function readKey(id){return remoteMeeting+'|'+(data[id]?.remoteId||id)}function readState(id){return readStates[readKey(id)]||'new'}function checkRead(){if(readingId===null||overlay.hidden||!document.querySelector('.sheet').classList.contains('reading'))return;const id=readingId,key=readKey(id),complete=body.scrollHeight-body.scrollTop-body.clientHeight<=3;const state=complete||readStates[key]==='read'?'read':'partial';readStates[key]=state;localStorage.setItem('odj-read-states-v1',JSON.stringify(readStates));document.querySelector('#sheetTitle').dataset.read=state;const title=carousel.querySelector('[data-id="'+id+'"] strong');if(title)title.dataset.read=state;const flat=document.querySelector('#pile [data-point="'+id+'"] strong');if(flat)flat.dataset.read=state}body.addEventListener('scroll',checkRead,{passive:true});function openCard(id){readingId=id;const d=data[id];if(!d)return;const t=document.querySelector('#odjSheetTrash');t.hidden=!(sharedReady&&owned.has(d.remoteId));t.innerHTML=trashSvg;t.onclick=()=>deletePoint(d.remoteId);stopInertia();overlay.hidden=false;document.querySelector('.sheet').classList.add('reading');document.querySelector('#sheetTitle').textContent=plainTitle(d.title);document.querySelector('.sheet').style.setProperty('--sheet-color',d.light);body.innerHTML=d.body;body.scrollTop=0;actions.innerHTML='';if(deferred.has(String(d.remoteId))){
  const restore=document.createElement('button');
  restore.textContent='Remettre dans le carrousel ↓';
  restore.onclick=()=>restoreDeferred(id);
