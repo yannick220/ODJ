@@ -84,7 +84,7 @@ function returnToFront(id){
  return Math.sign(Math.sin(a))*(degrees*Math.PI/180*blend+steps*ringStep(n)*(1-blend));
 },clampLoop=(x,a,b)=>Math.max(a,Math.min(b,x));function updateContextAction(){}function rebuildCarousel(){render()}let reflow=null,flowFrame=0,displayCount=0;
 let gapFrame=0;
-function alignCardGap(cards){
+function alignCardGap(cards,frontEdge){
  cancelAnimationFrame(gapFrame);
  if(entrance||gesture||lift)return;
  const pile=document.querySelector('#pile');
@@ -93,7 +93,9 @@ function alignCardGap(cards){
            document.querySelector('#meetingDate').getBoundingClientRect().bottom;
  let top=Infinity,bottom=-Infinity;
  for(const sheet of pile.children)top=Math.min(top,sheet.getBoundingClientRect().top);
- for(const card of cards)bottom=Math.max(bottom,card.getBoundingClientRect().bottom);
+ // Use a virtual front card, independent of the current rotation.
+ if(frontEdge===undefined)bottom=cards[0].getBoundingClientRect().bottom;
+ else bottom=carousel.getBoundingClientRect().top+frontEdge;
  const delta=top-bottom-gap;
  if(Math.abs(delta)>.05){
    const offset=parseFloat(carousel.style.top)||0;
@@ -102,7 +104,7 @@ function alignCardGap(cards){
    carousel.style.top=shift+'px';
    carousel.style.bottom=-shift+'px';
    if(smooth)gapFrame=requestAnimationFrame(()=>{
-     if(cards[0]?.isConnected)alignCardGap(cards);
+     if(cards[0]?.isConnected)alignCardGap(cards,frontEdge);
    });
  }
 }
@@ -232,7 +234,10 @@ function layoutCarousel(animate=true){
     const front=c.querySelector('.frontLayer'),rear=c.querySelector('.rearLayer');
     if(front&&rear){front.style.opacity=p.rear?'0':'1';rear.style.opacity=p.rear?'1':'0'}
   });
-  alignCardGap(cards);
+  const frontZ=depthAt(0)+frontDepth;
+  const halfHeight=(LOOP_BASE+popScale)*aspect/2;
+  const frontEdge=h/2+centerY+f*(halfHeight*cp+frontZ*sp)/(D+halfHeight*sp-frontZ*cp);
+  alignCardGap(cards,frontEdge);
   updateContextAction();
 }
 
