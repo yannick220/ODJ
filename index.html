@@ -35,6 +35,7 @@ header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
 :root{--odj-fab-size:56px;--odj-overlay-top:max(15px,env(safe-area-inset-top));--odj-overlay-bottom:max(15px,env(safe-area-inset-bottom))}
 .overlay{padding:var(--odj-overlay-top) max(15px,env(safe-area-inset-right)) var(--odj-overlay-bottom) max(15px,env(safe-area-inset-left))}
 .addFab{width:var(--odj-fab-size);height:var(--odj-fab-size)}
+body:has(#overlay:not([hidden])) #addFab{visibility:hidden;pointer-events:none}
 .sheetFrame{position:relative;display:flex;flex-direction:column;width:min(92vw,410px);max-width:100%;max-height:calc(100dvh - var(--odj-overlay-top) - var(--odj-overlay-bottom))}
 .sheetFrame>.sheet{width:100%!important;flex:0 1 auto;min-height:0!important}
 .pointTools{display:flex;justify-content:flex-end;align-items:center;gap:12px;padding:12px 8px 4px;flex:none}
